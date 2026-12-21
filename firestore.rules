@@ -1,0 +1,133 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Verified admin via Firebase Auth custom claim (never client-settable)
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    function hasOfficerDoc() {
+      return exists(/databases/$(database)/documents/officers/$(request.auth.uid));
+    }
+
+    function officerDoc() {
+      return get(/databases/$(database)/documents/officers/$(request.auth.uid)).data;
+    }
+
+    function isActiveOfficer() {
+      return isSignedIn()
+        && (request.auth.token.officer == true || (hasOfficerDoc() && officerDoc().active == true))
+        && hasOfficerDoc()
+        && officerDoc().active == true
+        && officerDoc().mustChangePassword == false;
+    }
+
+    function canReviewComplaints() {
+      return isAdmin() || (isActiveOfficer() && officerDoc().permissions.reviewComplaints == true);
+    }
+
+    function canManageGovParking() {
+      return isAdmin() || (isActiveOfficer() && officerDoc().permissions.manageGovParking == true);
+    }
+
+    function canViewRevenue() {
+      return isAdmin() || (isActiveOfficer() && officerDoc().permissions.viewRevenue == true);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      // Citizens (combined citizen + parking slot owner) are approved directly.
+      // Municipal officer self-signup MUST start pending & inactive until admin approves.
+      allow create: if isOwner(userId) && (
+        (request.resource.data.role == 'driver' && request.resource.data.approvalStatus == 'approved') ||
+        (request.resource.data.role == 'municipal'
+          && request.resource.data.approvalStatus == 'pending'
+          && request.resource.data.active == false)
+      );
+      allow update: if isAdmin() || (
+        isOwner(userId)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.approvalStatus == resource.data.approvalStatus
+      );
+      allow delete: if false;
+    }
+
+    match /officers/{officerId} {
+      // Admin creates/approves/activates officer records and permissions.
+      // Officers can only read their own record and clear mustChangePassword.
+      allow read: if isAdmin() || isOwner(officerId);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isOwner(officerId)
+        && resource.data.active == true
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['mustChangePassword', 'passwordLastChangedAt', 'updatedAt'])
+        && request.resource.data.mustChangePassword == false
+      );
+    }
+
+    match /officerApprovalRequests/{reqId} {
+      allow read: if isAdmin() || isOwner(reqId);
+      allow create: if isOwner(reqId) && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    match /parkingSpots/{spotId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        (request.resource.data.hostId == request.auth.uid && request.resource.data.ownershipType == 'private') ||
+        (request.resource.data.ownershipType == 'government' && canManageGovParking())
+      );
+      allow update: if isSignedIn() && (
+        (resource.data.ownershipType == 'private' && resource.data.hostId == request.auth.uid) ||
+        (resource.data.ownershipType == 'government' && canManageGovParking()) ||
+        isAdmin() ||
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['reservedTwoWheeler', 'reservedFourWheeler', 'occupiedTwoWheeler', 'occupiedFourWheeler', 'updatedAt'])
+      );
+      allow delete: if (resource.data.ownershipType == 'private' && isOwner(resource.data.hostId))
+        || (resource.data.ownershipType == 'government' && canManageGovParking())
+        || isAdmin();
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isSignedIn() && (
+        resource.data.driverId == request.auth.uid ||
+        resource.data.hostId == request.auth.uid ||
+        (resource.data.ownershipType == 'government' && (canManageGovParking() || canViewRevenue())) ||
+        isAdmin()
+      );
+      allow create: if isSignedIn() && request.resource.data.driverId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        resource.data.driverId == request.auth.uid ||
+        resource.data.hostId == request.auth.uid ||
+        (resource.data.ownershipType == 'government' && canManageGovParking()) ||
+        isAdmin()
+      );
+      allow delete: if false;
+    }
+
+    match /occupancyHistory/{entryId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin() || canManageGovParking();
+    }
+
+    match /incidentReports/{reportId} {
+      allow read: if true;
+      allow create: if (isSignedIn() || request.resource.data.reporterRole == 'citizen')
+        && request.resource.data.status == 'pending_review'
+        && request.resource.data.verificationStatus == 'unverified';
+      allow update: if canReviewComplaints();
+      allow delete: if isAdmin();
+    }
+  }
+}

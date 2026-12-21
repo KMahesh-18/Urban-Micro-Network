@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Understated municipal slate-blue palette */
+  --color-navy-50: #f4f7fb;
+  --color-navy-100: #e5ecf4;
+  --color-navy-200: #cbd8e6;
+  --color-navy-300: #a5b9cf;
+  --color-navy-400: #6f8aa8;
+  --color-navy-500: #4a6583;
+  --color-navy-600: #334e6c;
+  --color-navy-700: #253b54;
+  --color-navy-800: #1e334a;
+  --color-navy-900: #172738;
+  --color-navy-950: #0f1a26;
+
+  /* Soft municipal blue accent (replaces bright teal while preserving existing class names) */
+  --color-teal-50: #f0f6fc;
+  --color-teal-100: #dce9f7;
+  --color-teal-200: #bed6ee;
+  --color-teal-300: #8fb8e0;
+  --color-teal-400: #5c93c9;
+  --color-teal-500: #3b74ae;
+  --color-teal-600: #2c5e92;
+  --color-teal-700: #234c78;
+  --color-teal-800: #1d3f63;
+  --color-teal-900: #183452;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f6f7f9;
+  color: #1f2937;
+}
+
+.dark body {
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+
+/* Leaflet map styling */
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  z-index: 1;
+  background: #e5e7eb;
+}
+
+.dark .leaflet-container {
+  background: #0f172a;
+}
+
+.dark .leaflet-tile-pane {
+  filter: brightness(0.86) contrast(1.06) saturate(0.82);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 8px !important;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 0.12) !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.leaflet-popup-content {
+  margin: 0 !important;
+}
+
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background: #0f172a !important;
+  color: #f1f5f9 !important;
+  border: 1px solid #334155;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #374151 !important;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.88) !important;
+  color: #cbd5e1 !important;
+}
+
+/* Subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+/* Subtle static ring indicator for selected marker */
+.marker-ring {
+  opacity: 0.55;
+}
+
+.parking-pin-icon {
+  background: transparent !important;
+  border: none !important;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
