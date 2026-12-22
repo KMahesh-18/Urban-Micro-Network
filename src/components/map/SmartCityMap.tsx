@@ -1,7 +1,21 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import 'leaflet.heat';
 import { CITY_CENTER, GOVERNMENT_LAND_PARCELS, MUNICIPAL_ZONES } from '../../data/geoZones';
+
+// leaflet.heat expects global window.L when evaluated; load it lazily after attaching L.
+let heatPluginPromise: Promise<void> | null = null;
+function ensureHeatPlugin(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  const win = window as unknown as { L?: typeof L };
+  if (!win.L) win.L = L;
+  if (typeof (L as unknown as { heatLayer?: unknown }).heatLayer === 'function') {
+    return Promise.resolve();
+  }
+  if (!heatPluginPromise) {
+    heatPluginPromise = import('leaflet.heat').then(() => undefined);
+  }
+  return heatPluginPromise;
+}
 import type {
   IncidentReport,
   ParkingSpot,
@@ -475,22 +489,33 @@ export const SmartCityMap: React.FC<SmartCityMapProps> = ({
 
     if (points.length === 0) return;
 
-    const heat = L.heatLayer(points, {
-      radius: 40,
-      blur: 26,
-      maxZoom: 16,
-      max: 1.0,
-      minOpacity: 0.22,
-      gradient: {
-        0.2: '#0d9488',
-        0.45: '#22c55e',
-        0.68: '#f59e0b',
-        0.85: '#ea580c',
-        1.0: '#dc2626',
-      },
+    let cancelled = false;
+    void ensureHeatPlugin().then(() => {
+      if (cancelled || !mapRef.current) return;
+      if (heatLayerRef.current) {
+        mapRef.current.removeLayer(heatLayerRef.current);
+      }
+      const heat = L.heatLayer(points, {
+        radius: 40,
+        blur: 26,
+        maxZoom: 16,
+        max: 1.0,
+        minOpacity: 0.22,
+        gradient: {
+          0.2: '#0d9488',
+          0.45: '#22c55e',
+          0.68: '#f59e0b',
+          0.85: '#ea580c',
+          1.0: '#dc2626',
+        },
+      });
+      heat.addTo(mapRef.current);
+      heatLayerRef.current = heat;
     });
-    heat.addTo(map);
-    heatLayerRef.current = heat;
+
+    return () => {
+      cancelled = true;
+    };
   }, [layers.heatmap, heatPoints, spots, vehicleFilter]);
 
   // Simulated Road-Traffic Movement Heatmap (distinct from parking bookings!)
@@ -505,21 +530,32 @@ export const SmartCityMap: React.FC<SmartCityMapProps> = ({
 
     if (!layers.trafficHeatmap || !trafficHeatPoints || trafficHeatPoints.length === 0) return;
 
-    const heat = L.heatLayer(trafficHeatPoints, {
-      radius: 46,
-      blur: 30,
-      maxZoom: 16,
-      max: 1.0,
-      minOpacity: 0.26,
-      gradient: {
-        0.2: '#14b8a6',
-        0.45: '#eab308',
-        0.72: '#f97316',
-        1.0: '#b91c1c',
-      },
+    let cancelled = false;
+    void ensureHeatPlugin().then(() => {
+      if (cancelled || !mapRef.current) return;
+      if (trafficHeatLayerRef.current) {
+        mapRef.current.removeLayer(trafficHeatLayerRef.current);
+      }
+      const heat = L.heatLayer(trafficHeatPoints, {
+        radius: 46,
+        blur: 30,
+        maxZoom: 16,
+        max: 1.0,
+        minOpacity: 0.26,
+        gradient: {
+          0.2: '#14b8a6',
+          0.45: '#eab308',
+          0.72: '#f97316',
+          1.0: '#b91c1c',
+        },
+      });
+      heat.addTo(mapRef.current);
+      trafficHeatLayerRef.current = heat;
     });
-    heat.addTo(map);
-    trafficHeatLayerRef.current = heat;
+
+    return () => {
+      cancelled = true;
+    };
   }, [layers.trafficHeatmap, trafficHeatPoints]);
 
   const showWasteLegend = layers.wasteReports ?? layers.incidents;

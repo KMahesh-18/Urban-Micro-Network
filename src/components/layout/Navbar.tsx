@@ -68,7 +68,7 @@ export const Navbar: React.FC = () => {
           </div>
           <div className="leading-tight">
             <span className="text-sm font-semibold text-slate-900 dark:text-white block">
-              Urban Micro-Parking
+              Urban Micro Network
             </span>
             <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 hidden sm:block">
               Mobility &amp; Civic Portal

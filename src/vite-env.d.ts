@@ -26,5 +26,3 @@ declare module 'leaflet' {
     options?: HeatLayerOptions
   ): HeatLayer;
 }
-
-declare module 'leaflet.heat';

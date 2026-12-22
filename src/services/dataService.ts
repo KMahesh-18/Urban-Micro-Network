@@ -290,6 +290,10 @@ export function subscribeToAllData(onUpdate: (data: LocalStoreState) => void): (
       (snap) => {
         state.bookings = snap.docs.map((d) => ({ ...(d.data() as Booking), id: d.id }));
         push();
+      },
+      () => {
+        state.bookings = [];
+        push();
       }
     );
     const unsubHistory = onSnapshot(
@@ -816,6 +820,14 @@ export interface CreateSpotInput {
   amenities: string[];
 }
 
+function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
+  const cleaned: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) cleaned[k] = v;
+  }
+  return cleaned as T;
+}
+
 export async function createParkingSpot(input: CreateSpotInput): Promise<ParkingSpot> {
   const zone = findNearestZone(input.lat, input.lng);
   const now = new Date().toISOString();
@@ -825,7 +837,7 @@ export async function createParkingSpot(input: CreateSpotInput): Promise<Parking
     hostId: input.hostId,
     hostName: input.hostName,
     ownershipType: input.ownershipType ?? 'private',
-    managingAuthority: input.managingAuthority,
+    ...(input.managingAuthority ? { managingAuthority: input.managingAuthority } : {}),
     name: input.name.trim(),
     address: input.address.trim(),
     zoneId: zone.id,
@@ -852,7 +864,7 @@ export async function createParkingSpot(input: CreateSpotInput): Promise<Parking
   };
 
   if (getActiveDataMode() === 'firebase' && db) {
-    await setDoc(doc(db, 'parkingSpots', id), spot);
+    await setDoc(doc(db, 'parkingSpots', id), stripUndefined(spot as unknown as Record<string, unknown>));
     return spot;
   }
 
@@ -922,7 +934,7 @@ export async function updateParkingSpotDetails(
         })()
       : {};
   if (getActiveDataMode() === 'firebase' && db) {
-    await updateDoc(doc(db, 'parkingSpots', spotId), { ...patch, ...zonePatch, updatedAt: now });
+    await updateDoc(doc(db, 'parkingSpots', spotId), stripUndefined({ ...patch, ...zonePatch, updatedAt: now }));
     return;
   }
   const nextSpots = state.spots.map((s) =>
@@ -995,7 +1007,7 @@ export async function createIncidentReport(input: CreateIncidentInput): Promise<
   };
 
   if (getActiveDataMode() === 'firebase' && db && !input.isDemoScenario) {
-    await setDoc(doc(db, 'incidentReports', id), report);
+    await setDoc(doc(db, 'incidentReports', id), stripUndefined(report as unknown as Record<string, unknown>));
     return report;
   }
 

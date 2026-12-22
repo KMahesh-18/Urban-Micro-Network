@@ -116,7 +116,7 @@ export const LandingPage: React.FC = () => {
 
               <div className="space-y-2">
                 <h1 className="font-display text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl lg:text-5xl dark:text-white">
-                  Urban Micro-Parking Network
+                  Urban Micro Network
                 </h1>
                 <p className="font-display text-base font-semibold text-teal-700 sm:text-lg dark:text-teal-400">
                   Find Parking. Reduce Traffic. Optimize Cities.
@@ -283,7 +283,7 @@ export const LandingPage: React.FC = () => {
               End-to-End Lifecycle
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold text-navy-900 dark:text-white">
-              How Urban Micro-Parking works
+              How Urban Micro Network works
             </h2>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               Five transparent steps keep physical bays, digital reservations, and city planning

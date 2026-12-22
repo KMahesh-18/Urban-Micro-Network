@@ -14,7 +14,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          leaflet: ['leaflet', 'leaflet.heat'],
+          leaflet: ['leaflet'],
           recharts: ['recharts'],
           firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
           qr: ['qrcode.react', 'html5-qrcode'],

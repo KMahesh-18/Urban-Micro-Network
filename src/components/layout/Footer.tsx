@@ -15,7 +15,7 @@ export const Footer: React.FC = () => {
                 <Layers className="h-4 w-4" />
               </div>
               <span className="font-display text-sm font-bold text-navy-900 dark:text-white">
-                Urban Micro-Parking Network
+                Urban Micro Network
               </span>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
@@ -77,7 +77,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-200 pt-6 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400 sm:flex-row">
-          <span>Urban Micro-Parking Network • Smart Cities & Geospatial Monitoring</span>
+          <span>Urban Micro Network • Smart Cities & Geospatial Monitoring</span>
           <span>Zero paid APIs • Explainable statistical forecasting • Privacy-safe QR passes</span>
         </div>
       </div>
